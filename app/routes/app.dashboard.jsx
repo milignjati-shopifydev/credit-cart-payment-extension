@@ -10,6 +10,7 @@ import { getPaymentSessions } from "~/payments.repository";
  */
 export const loader = async () => {
   const payments = await getPaymentSessions();
+  console.log(payments, "payments");
   return json({ "payments": payments })
 }
 
@@ -50,6 +51,7 @@ export default function Dashboard() {
     payment.status || 'Requires Resolution',
     paymentSessionAction(payment),
   ])
+  console.log(rows, "rows");
   return (
     <Page
       title={"Payments App Dashboard"}

@@ -4,16 +4,44 @@ import prisma from "~/db.server";
  * Creates a PaymentSession entity with the provided data.
  */
 export const createPaymentSession = async (paymentSession) => {
-  const {amount, paymentMethod, customer, clientDetails} = paymentSession;
-  return await prisma.paymentSession.create({
-    data: {
-      ...paymentSession,
-      amount: parseFloat(amount),
-      paymentMethod: JSON.stringify(paymentMethod),
-      customer: JSON.stringify(customer),
-      clientDetails: JSON.stringify(clientDetails)
-    }
+  console.log("🔥 [PAYMENT REPO] Attempting to create payment session:", {
+    id: paymentSession.id,
+    amount: paymentSession.amount,
+    currency: paymentSession.currency,
+    shop: paymentSession.shop,
+    fullPayload: paymentSession
   });
+
+  const {amount, paymentMethod, customer, clientDetails} = paymentSession;
+  
+  try {
+    const result = await prisma.paymentSession.create({
+      data: {
+        ...paymentSession,
+        amount: parseFloat(amount),
+        paymentMethod: JSON.stringify(paymentMethod),
+        customer: JSON.stringify(customer),
+        clientDetails: JSON.stringify(clientDetails)
+      }
+    });
+    
+    console.log("✅ [PAYMENT REPO] Payment session created successfully:", {
+      id: result.id,
+      amount: result.amount,
+      currency: result.currency,
+      shop: result.shop,
+      status: result.status
+    });
+    
+    return result;
+  } catch (error) {
+    console.error("❌ [PAYMENT REPO] Failed to create payment session:", {
+      error: error.message,
+      stack: error.stack,
+      paymentSessionData: paymentSession
+    });
+    throw error;
+  }
 }
 
 /**
@@ -54,11 +82,32 @@ export const getPaymentSession = async (id) => {
  * Fetches the 25 latest payment sessions along with their relations.
  */
 export const getPaymentSessions = async () => {
-  return await prisma.paymentSession.findMany({
-    take: 25,
-    include: { refunds: true, captures: true, void: true },
-    orderBy: { proposedAt: 'desc' }
-  })
+  console.log("🔍 [PAYMENT REPO] Fetching payment sessions from database...");
+  
+  try {
+    const sessions = await prisma.paymentSession.findMany({
+      take: 25,
+      include: { refunds: true, captures: true, void: true },
+      orderBy: { proposedAt: 'desc' }
+    });
+    
+    console.log("📊 [PAYMENT REPO] Found payment sessions:", {
+      count: sessions.length,
+      sessions: sessions.map(s => ({
+        id: s.id,
+        amount: s.amount,
+        currency: s.currency,
+        status: s.status,
+        shop: s.shop,
+        proposedAt: s.proposedAt
+      }))
+    });
+    
+    return sessions;
+  } catch (error) {
+    console.error("❌ [PAYMENT REPO] Failed to fetch payment sessions:", error);
+    throw error;
+  }
 }
 
 /**
